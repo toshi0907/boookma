@@ -19,7 +19,11 @@ class ShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val parsed = intent.takeIf { it.action == Intent.ACTION_SEND }?.let {
-            SharedText.parse(it.getStringExtra(Intent.EXTRA_TEXT), it.getStringExtra(Intent.EXTRA_SUBJECT))
+            // 装飾付きの文字列(Spanned)で送ってくるアプリもあるため、CharSequenceとして受け取る
+            SharedText.parse(
+                it.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString(),
+                it.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString(),
+            )
         }
         if (parsed == null) {
             Toast.makeText(this, "共有された内容にURLが見つかりませんでした", Toast.LENGTH_LONG).show()

@@ -7,18 +7,34 @@ package com.toshi0907.boookma.share
 object SharedText {
     data class Parsed(val url: String, val titleHint: String?)
 
-    private val URL_REGEX = Regex("""https?://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+    // URLに使える半角文字(RFC 3986の文字と%)だけを拾う。直後に続く日本語や全角スペースはURLに含めない
+    private val URL_REGEX = Regex("""https?://[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+""", RegexOption.IGNORE_CASE)
 
     // 文末に付きがちな句読点・括弧はURLの一部とみなさない
-    private const val TRAILING_PUNCTUATION = ".,;:!?)]}>'\"、。」）"
+    private const val TRAILING_PUNCTUATION = ".,;:!?)]'"
 
     fun parse(text: String?, subject: String?): Parsed? {
         if (text.isNullOrBlank()) return null
         val match = URL_REGEX.find(text) ?: return null
-        val url = match.value.trimEnd { it in TRAILING_PUNCTUATION }
+        val url = trimTrailing(match.value)
         val rest = (text.removeRange(match.range)).trim()
         val titleHint = subject?.trim()?.takeIf { it.isNotEmpty() && it != url }
             ?: rest.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
         return Parsed(url, titleHint)
+    }
+
+    /** 末尾の句読点を落とす。閉じ括弧は、URL内に対応する開き括弧がある場合(Wikipediaなど)は残す。 */
+    private fun trimTrailing(url: String): String {
+        var end = url.length
+        while (end > 0) {
+            val c = url[end - 1]
+            if (c !in TRAILING_PUNCTUATION) break
+            if (c == ')') {
+                val part = url.substring(0, end)
+                if (part.count { it == '(' } >= part.count { it == ')' }) break
+            }
+            end--
+        }
+        return url.substring(0, end)
     }
 }

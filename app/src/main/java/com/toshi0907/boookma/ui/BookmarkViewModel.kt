@@ -84,9 +84,12 @@ class BookmarkViewModel(application: Application) : AndroidViewModel(application
         val data = repository.exportData()
         val text = BackupFormat.encode(data)
         withContext(Dispatchers.IO) {
-            getApplication<Application>().contentResolver.openOutputStream(uri, "wt")?.use {
-                it.write(text.toByteArray(Charsets.UTF_8))
-            } ?: error("ファイルを開けませんでした")
+            val resolver = getApplication<Application>().contentResolver
+            // 切り詰めモード"wt"に対応しない保存先もあるため、その場合は"w"で開き直す
+            val stream = runCatching { resolver.openOutputStream(uri, "wt") }.getOrNull()
+                ?: resolver.openOutputStream(uri, "w")
+                ?: error("ファイルを開けませんでした")
+            stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
         }
         data.bookmarks.size
     }

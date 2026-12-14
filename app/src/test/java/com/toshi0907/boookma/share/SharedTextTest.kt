@@ -37,4 +37,23 @@ class SharedTextTest {
         assertNull(SharedText.parse("URLのない文章", null))
         assertNull(SharedText.parse(null, "件名"))
     }
+
+    @Test
+    fun japaneseTextAfterUrlIsNotIncluded() {
+        assertEquals("https://example.com/article", SharedText.parse("https://example.com/articleの記事です", null)!!.url)
+        assertEquals("https://example.com/a", SharedText.parse("https://example.com/a\u3000次の文", null)!!.url)
+    }
+
+    @Test
+    fun balancedParenthesesAreKept() {
+        assertEquals(
+            "https://en.wikipedia.org/wiki/Mercury_(planet)",
+            SharedText.parse("https://en.wikipedia.org/wiki/Mercury_(planet)", null)!!.url,
+        )
+    }
+
+    @Test
+    fun percentEncodedUrl() {
+        assertEquals("https://example.com/%E3%81%82?q=1&r=2", SharedText.parse("https://example.com/%E3%81%82?q=1&r=2", null)!!.url)
+    }
 }

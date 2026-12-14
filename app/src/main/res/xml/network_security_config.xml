@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- http://のページからもタイトルを取得できるよう、平文通信を許可する(送るのはページの取得要求だけ) -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

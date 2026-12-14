@@ -39,4 +39,16 @@ class TitleParserTest {
         assertEquals("euc-jp", TitleParser.findCharset("""<meta http-equiv="Content-Type" content="text/html; charset=euc-jp">"""))
         assertNull(TitleParser.findCharset("<head></head>"))
     }
+
+    @Test
+    fun ogTitleWithApostrophe() {
+        assertEquals("Don't Panic", TitleParser.parse("""<meta property="og:title" content="Don't Panic">"""))
+        assertEquals("Say \"Hi\"", TitleParser.parse("""<meta property='og:title' content='Say "Hi"'>"""))
+    }
+
+    @Test
+    fun entitiesAreDecodedOnlyOnce() {
+        assertEquals("Use &lt;div&gt; tags", TitleParser.parse("<title>Use &amp;lt;div&amp;gt; tags</title>"))
+        assertEquals("&unknown;", TitleParser.parse("<title>&unknown;</title>"))
+    }
 }

@@ -10,20 +10,39 @@ object TitleFetcher {
     private const val TIMEOUT_MS = 10_000
 
     /** ブロッキングI/Oのため、呼び出し元がDispatchers.IO上で呼ぶ。 */
+    private const val MAX_REDIRECTS = 5
+
     fun fetch(url: String): String? = try {
-        val connection = URL(url).openConnection() as HttpURLConnection
-        try {
-            connection.instanceFollowRedirects = true
-            connection.connectTimeout = TIMEOUT_MS
-            connection.readTimeout = TIMEOUT_MS
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) Boookma")
-            connection.setRequestProperty("Accept", "text/html,application/xhtml+xml")
-            if (connection.responseCode in 200..299) readTitle(connection) else null
-        } finally {
-            connection.disconnect()
-        }
+        fetchFollowingRedirects(url)
     } catch (e: Exception) {
         null
+    }
+
+    // HttpURLConnectionはhttpとhttpsをまたぐリダイレクトを追わないため、自分で追う
+    private fun fetchFollowingRedirects(startUrl: String): String? {
+        var current = URL(startUrl)
+        repeat(MAX_REDIRECTS + 1) {
+            val connection = current.openConnection() as HttpURLConnection
+            try {
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = TIMEOUT_MS
+                connection.readTimeout = TIMEOUT_MS
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) Boookma")
+                connection.setRequestProperty("Accept", "text/html,application/xhtml+xml")
+                val code = connection.responseCode
+                when {
+                    code in 300..399 -> {
+                        val location = connection.getHeaderField("Location") ?: return null
+                        current = URL(current, location)
+                    }
+                    code in 200..299 -> return readTitle(connection)
+                    else -> return null
+                }
+            } finally {
+                connection.disconnect()
+            }
+        }
+        return null
     }
 
     private fun readTitle(connection: HttpURLConnection): String? {

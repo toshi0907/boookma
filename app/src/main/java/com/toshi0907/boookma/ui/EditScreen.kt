@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.toshi0907.boookma.data.BookmarkRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** 保存・編集画面で何を開くか。 */
@@ -159,7 +160,16 @@ fun EditScreen(
                 return@launch
             }
             val finalTitle = title.trim().ifEmpty { trimmedUrl }
-            when (val result = repository.save(editingId, trimmedUrl, finalTitle, folderId, selectedTags.toList())) {
+            val result = try {
+                repository.save(editingId, trimmedUrl, finalTitle, folderId, selectedTags.toList())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 編集中のブックマークが別の画面で削除された場合など
+                snackbar.showSnackbar("保存できませんでした: ${e.message}")
+                return@launch
+            }
+            when (result) {
                 is BookmarkRepository.SaveResult.Saved -> onFinished()
                 is BookmarkRepository.SaveResult.Duplicate -> duplicateOfId = result.existingId
             }

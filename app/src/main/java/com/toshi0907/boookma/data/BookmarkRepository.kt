@@ -39,14 +39,16 @@ class BookmarkRepository(private val db: AppDatabase) {
         if (existing != null && existing.id != id) {
             return@withTransaction SaveResult.Duplicate(existing.id)
         }
+        // 画面を開いている間に選んだフォルダが削除されていたら未分類にする
+        val validFolderId = folderId?.takeIf { fid -> folders.getAll().any { it.id == fid } }
         val now = System.currentTimeMillis()
         val savedId = if (id == null) {
             bookmarks.insert(
-                Bookmark(url = trimmedUrl, title = title.trim(), folderId = folderId, createdAt = now, updatedAt = now),
+                Bookmark(url = trimmedUrl, title = title.trim(), folderId = validFolderId, createdAt = now, updatedAt = now),
             )
         } else {
             val current = bookmarks.getById(id)?.bookmark ?: error("ブックマークが見つかりません")
-            bookmarks.update(current.copy(url = trimmedUrl, title = title.trim(), folderId = folderId, updatedAt = now))
+            bookmarks.update(current.copy(url = trimmedUrl, title = title.trim(), folderId = validFolderId, updatedAt = now))
             id
         }
         bookmarks.clearTags(savedId)
@@ -124,7 +126,7 @@ class BookmarkRepository(private val db: AppDatabase) {
             val id = bookmarks.insert(
                 Bookmark(
                     url = url,
-                    title = b.title,
+                    title = b.title.trim().ifEmpty { url },
                     folderId = b.folder?.trim()?.takeIf { it.isNotEmpty() }?.let { folderId(it) },
                     createdAt = b.createdAt,
                     updatedAt = b.updatedAt,
