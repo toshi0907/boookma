@@ -18,20 +18,23 @@ object TitleFetcher {
             connection.readTimeout = TIMEOUT_MS
             connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) Boookma")
             connection.setRequestProperty("Accept", "text/html,application/xhtml+xml")
-            if (connection.responseCode !in 200..299) return null
-            val bytes = connection.inputStream.use { readLimited(it) }
-            val headerCharset = connection.contentType
-                ?.substringAfter("charset=", "")
-                ?.trim()?.trim('"')?.takeIf { it.isNotEmpty() }
-            val ascii = String(bytes, Charsets.ISO_8859_1)
-            val charsetName = headerCharset ?: TitleParser.findCharset(ascii) ?: "UTF-8"
-            val charset = runCatching { Charset.forName(charsetName) }.getOrDefault(Charsets.UTF_8)
-            TitleParser.parse(String(bytes, charset))
+            if (connection.responseCode in 200..299) readTitle(connection) else null
         } finally {
             connection.disconnect()
         }
     } catch (e: Exception) {
         null
+    }
+
+    private fun readTitle(connection: HttpURLConnection): String? {
+        val bytes = connection.inputStream.use { readLimited(it) }
+        val headerCharset = connection.contentType
+            ?.substringAfter("charset=", "")
+            ?.trim()?.trim('"')?.takeIf { it.isNotEmpty() }
+        val ascii = String(bytes, Charsets.ISO_8859_1)
+        val charsetName = headerCharset ?: TitleParser.findCharset(ascii) ?: "UTF-8"
+        val charset = runCatching { Charset.forName(charsetName) }.getOrDefault(Charsets.UTF_8)
+        return TitleParser.parse(String(bytes, charset))
     }
 
     private fun readLimited(input: java.io.InputStream): ByteArray {
