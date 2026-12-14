@@ -1,0 +1,42 @@
+package com.toshi0907.boookma.title
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class TitleParserTest {
+    @Test
+    fun titleTag() {
+        assertEquals("Hello World", TitleParser.parse("<html><head><title>\n  Hello\n World </title></head></html>"))
+    }
+
+    @Test
+    fun ogTitleIsPreferred() {
+        val html = """<head><title>サイト名 | 記事</title><meta property="og:title" content="記事"></head>"""
+        assertEquals("記事", TitleParser.parse(html))
+    }
+
+    @Test
+    fun ogTitleWithContentFirst() {
+        val html = """<meta content='Content First' property='og:title' /><title>x</title>"""
+        assertEquals("Content First", TitleParser.parse(html))
+    }
+
+    @Test
+    fun entitiesAreDecoded() {
+        assertEquals("A & B <C> \"D\" 'E' あ", TitleParser.parse("<title>A &amp; B &lt;C&gt; &quot;D&quot; &#39;E&#39; &#x3042;</title>"))
+    }
+
+    @Test
+    fun missingTitle() {
+        assertNull(TitleParser.parse("<html><body>no title</body></html>"))
+        assertNull(TitleParser.parse("<title>   </title>"))
+    }
+
+    @Test
+    fun charset() {
+        assertEquals("Shift_JIS", TitleParser.findCharset("""<meta charset="Shift_JIS">"""))
+        assertEquals("euc-jp", TitleParser.findCharset("""<meta http-equiv="Content-Type" content="text/html; charset=euc-jp">"""))
+        assertNull(TitleParser.findCharset("<head></head>"))
+    }
+}
