@@ -12,6 +12,7 @@ object SharedText {
 
     // 文末に付きがちな句読点・括弧はURLの一部とみなさない
     private const val TRAILING_PUNCTUATION = ".,;:!?)]'"
+    private const val QUERY_KEPT_PUNCTUATION = ";:!?"
 
     fun parse(text: String?, subject: String?): Parsed? {
         if (text.isNullOrBlank()) return null
@@ -25,7 +26,8 @@ object SharedText {
 
     /**
      * 末尾の句読点を落とす。閉じ括弧は、URL内に対応する開き括弧がある場合(Wikipediaなど)は残す。
-     * クエリやフラグメント(?や#より後)の中の「!」「?」は値の一部とみなして残す。
+     * クエリやフラグメント(?や#より後)の中の「;」「:」「!」「?」は値の一部とみなして残す。
+     * 「.」「,」は文末に付くことが多いため、クエリの中でも落とす。
      */
     private fun trimTrailing(url: String): String {
         val queryStart = url.indexOfFirst { it == '?' || it == '#' }
@@ -35,7 +37,7 @@ object SharedText {
         while (end > 0) {
             val c = url[end - 1]
             if (c !in TRAILING_PUNCTUATION) break
-            if ((c == '!' || c == '?') && queryStart in 0 until end - 1) break
+            if (c in QUERY_KEPT_PUNCTUATION && queryStart in 0 until end - 1) break
             if (c == ')') {
                 if (open >= close) break
                 close--

@@ -61,7 +61,10 @@ class SharedTextTest {
     fun punctuationInQueryIsKept() {
         assertEquals("https://example.com/?q=hello!", SharedText.parse("https://example.com/?q=hello!", null)!!.url)
         assertEquals("https://example.com/#top?", SharedText.parse("https://example.com/#top?", null)!!.url)
+        assertEquals("https://example.com/?q=hello;", SharedText.parse("https://example.com/?q=hello;", null)!!.url)
+        assertEquals("https://example.com/#a:", SharedText.parse("https://example.com/#a:", null)!!.url)
         assertEquals("https://example.com/?q=1", SharedText.parse("https://example.com/?q=1.", null)!!.url)
+        assertEquals("https://example.com/?q=1", SharedText.parse("https://example.com/?q=1,", null)!!.url)
         assertEquals("https://example.com/a", SharedText.parse("https://example.com/a!", null)!!.url)
     }
 
