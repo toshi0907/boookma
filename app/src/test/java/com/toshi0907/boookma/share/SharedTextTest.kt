@@ -56,4 +56,18 @@ class SharedTextTest {
     fun percentEncodedUrl() {
         assertEquals("https://example.com/%E3%81%82?q=1&r=2", SharedText.parse("https://example.com/%E3%81%82?q=1&r=2", null)!!.url)
     }
+
+    @Test
+    fun punctuationInQueryIsKept() {
+        assertEquals("https://example.com/?q=hello!", SharedText.parse("https://example.com/?q=hello!", null)!!.url)
+        assertEquals("https://example.com/#top?", SharedText.parse("https://example.com/#top?", null)!!.url)
+        assertEquals("https://example.com/?q=1", SharedText.parse("https://example.com/?q=1.", null)!!.url)
+        assertEquals("https://example.com/a", SharedText.parse("https://example.com/a!", null)!!.url)
+    }
+
+    @Test
+    fun manyClosingParenthesesAreTrimmedQuickly() {
+        val text = "https://example.com/a" + ")".repeat(100_000)
+        assertEquals("https://example.com/a", SharedText.parse(text, null)!!.url)
+    }
 }

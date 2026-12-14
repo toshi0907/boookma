@@ -51,4 +51,19 @@ class TitleParserTest {
         assertEquals("Use &lt;div&gt; tags", TitleParser.parse("<title>Use &amp;lt;div&amp;gt; tags</title>"))
         assertEquals("&unknown;", TitleParser.parse("<title>&unknown;</title>"))
     }
+
+    @Test
+    fun ogTitleIsNotReadAcrossTags() {
+        val html = """<meta name="description" content="Summary"><meta content="Actual" property="og:title"><title>Fallback</title>"""
+        assertEquals("Actual", TitleParser.parse(html))
+        val noOg = """<meta name="description" content="Summary"><title>Fallback</title>"""
+        assertEquals("Fallback", TitleParser.parse(noOg))
+    }
+
+    @Test
+    fun headerCharset() {
+        assertEquals("Shift_JIS", TitleParser.findHeaderCharset("text/html; charset=Shift_JIS; foo=bar"))
+        assertEquals("UTF-8", TitleParser.findHeaderCharset("text/html; Charset=\"UTF-8\""))
+        assertNull(TitleParser.findHeaderCharset("text/html"))
+    }
 }

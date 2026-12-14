@@ -88,10 +88,11 @@ class BookmarkRepository(private val db: AppDatabase) {
     private suspend fun obtainTagId(name: String): Long =
         tags.findByName(name)?.id ?: tags.insert(Tag(name = name))
 
-    suspend fun exportData(): BackupData {
+    /** フォルダとブックマークを同じ時点の内容で読むため、1つのトランザクションで読む。 */
+    suspend fun exportData(): BackupData = db.withTransaction {
         val folderList = folders.getAll()
         val folderNames = folderList.associate { it.id to it.name }
-        return BackupData(
+        BackupData(
             exportedAt = System.currentTimeMillis(),
             folders = folderList.map { it.name },
             tags = tags.getAll().map { it.name },

@@ -14,6 +14,7 @@ import com.toshi0907.boookma.data.FolderFilter
 import com.toshi0907.boookma.data.Tag
 import com.toshi0907.boookma.title.TitleFetcher
 import com.toshi0907.boookma.update.AppUpdateChecker
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -80,7 +81,16 @@ class BookmarkViewModel(application: Application) : AndroidViewModel(application
 
     // ---- 書き出し・読み込み ----
 
-    suspend fun exportTo(uri: Uri): Result<Int> = runCatching {
+    /** [runCatching]と同じだが、コルーチンのキャンセルは失敗として扱わずにそのまま伝える。 */
+    private inline fun <T> catchingFailure(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun exportTo(uri: Uri): Result<Int> = catchingFailure {
         val data = repository.exportData()
         val text = BackupFormat.encode(data)
         withContext(Dispatchers.IO) {
@@ -94,7 +104,7 @@ class BookmarkViewModel(application: Application) : AndroidViewModel(application
         data.bookmarks.size
     }
 
-    suspend fun importFrom(uri: Uri): Result<Int> = runCatching {
+    suspend fun importFrom(uri: Uri): Result<Int> = catchingFailure {
         val text = withContext(Dispatchers.IO) {
             getApplication<Application>().contentResolver.openInputStream(uri)?.use {
                 it.readBytes().toString(Charsets.UTF_8)

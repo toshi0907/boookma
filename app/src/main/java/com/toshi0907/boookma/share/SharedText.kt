@@ -23,15 +23,22 @@ object SharedText {
         return Parsed(url, titleHint)
     }
 
-    /** 末尾の句読点を落とす。閉じ括弧は、URL内に対応する開き括弧がある場合(Wikipediaなど)は残す。 */
+    /**
+     * 末尾の句読点を落とす。閉じ括弧は、URL内に対応する開き括弧がある場合(Wikipediaなど)は残す。
+     * クエリやフラグメント(?や#より後)の中の「!」「?」は値の一部とみなして残す。
+     */
     private fun trimTrailing(url: String): String {
+        val queryStart = url.indexOfFirst { it == '?' || it == '#' }
+        val open = url.count { it == '(' }
+        var close = url.count { it == ')' }
         var end = url.length
         while (end > 0) {
             val c = url[end - 1]
             if (c !in TRAILING_PUNCTUATION) break
+            if ((c == '!' || c == '?') && queryStart in 0 until end - 1) break
             if (c == ')') {
-                val part = url.substring(0, end)
-                if (part.count { it == '(' } >= part.count { it == ')' }) break
+                if (open >= close) break
+                close--
             }
             end--
         }

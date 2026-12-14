@@ -15,7 +15,8 @@ import java.net.URL
  */
 object AppUpdateInstaller {
     private const val UPDATES_DIR_NAME = "updates"
-    private const val APK_FILE_NAME = "boookma-update.apk"
+    private const val APK_FILE_PREFIX = "boookma-update-"
+    private const val STALE_FILE_AGE_MS = 60 * 60 * 1000L
     private const val FILE_PROVIDER_AUTHORITY_SUFFIX = ".fileprovider"
 
     fun directory(context: Context): File =
@@ -28,7 +29,12 @@ object AppUpdateInstaller {
      * 接続・読み取りタイムアウトを設定する。
      */
     fun download(context: Context, url: String): File {
-        val file = File(directory(context), APK_FILE_NAME)
+        // ダウンロードごとに別のファイルに書く(同時に2つ走っても、インストーラーに渡したファイルを上書きしない)。
+        // 1時間以上前の古いファイルは消しておく
+        val dir = directory(context)
+        val now = System.currentTimeMillis()
+        dir.listFiles()?.filter { now - it.lastModified() > STALE_FILE_AGE_MS }?.forEach { it.delete() }
+        val file = File.createTempFile(APK_FILE_PREFIX, ".apk", dir)
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 10_000
         connection.readTimeout = 10_000
@@ -36,6 +42,9 @@ object AppUpdateInstaller {
             connection.inputStream.use { input ->
                 file.outputStream().use { output -> input.copyTo(output) }
             }
+        } catch (e: Exception) {
+            file.delete()
+            throw e
         } finally {
             connection.disconnect()
         }

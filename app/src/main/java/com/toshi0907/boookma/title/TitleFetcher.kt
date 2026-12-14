@@ -47,9 +47,7 @@ object TitleFetcher {
 
     private fun readTitle(connection: HttpURLConnection): String? {
         val bytes = connection.inputStream.use { readLimited(it) }
-        val headerCharset = connection.contentType
-            ?.substringAfter("charset=", "")
-            ?.trim()?.trim('"')?.takeIf { it.isNotEmpty() }
+        val headerCharset = connection.contentType?.let { TitleParser.findHeaderCharset(it) }
         val ascii = String(bytes, Charsets.ISO_8859_1)
         val charsetName = headerCharset ?: TitleParser.findCharset(ascii) ?: "UTF-8"
         val charset = runCatching { Charset.forName(charsetName) }.getOrDefault(Charsets.UTF_8)

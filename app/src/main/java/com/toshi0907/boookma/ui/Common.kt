@@ -30,14 +30,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.toshi0907.boookma.update.AppUpdateChecker
 import com.toshi0907.boookma.update.AppUpdateInstaller
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 fun openInBrowser(context: Context, url: String) {
+    val uri = Uri.parse(url.trim())
+    // file:などをほかのアプリに渡すと例外で落ちることがあるため、http/httpsだけを開く
+    if (uri.scheme?.lowercase() !in setOf("http", "https")) {
+        Toast.makeText(context, "http/https以外のURLは開けません", Toast.LENGTH_SHORT).show()
+        return
+    }
     try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(context, "このURLを開けるアプリがありません", Toast.LENGTH_SHORT).show()
     }
@@ -83,6 +90,8 @@ private fun startUpdate(
         try {
             val file = withContext(Dispatchers.IO) { AppUpdateInstaller.download(context, downloadUrl) }
             context.startActivity(AppUpdateInstaller.installIntent(context, file))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Toast.makeText(context, "ダウンロードに失敗しました", Toast.LENGTH_SHORT).show()
         } finally {

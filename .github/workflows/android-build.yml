@@ -55,21 +55,34 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # 公開済みの番号の確認と公開を1件ずつ行う。待機中のjobは後から来たjobに置き換えられるが、
+    # 置き換えられるのは古い方で、古いビルドは下のガードでも弾くため問題ない。
+    concurrency:
+      group: release-latest-debug
+      cancel-in-progress: false
 
     steps:
       # 連続マージでビルドの完了順が前後した場合や古い実行の再実行で、古いAPKが新しいものを
-      # 上書きしないよう、公開済みのビルド番号以下なら更新しない。
+      # 上書きしないよう、公開済みのビルド番号より小さければ更新しない。同じ番号の再実行は
+      # APKのアップロード失敗からの復旧のため許可する。
       - name: Check published build number
         id: guard
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          body=$(gh release view latest-debug --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null || true)
-          published=$(printf '%s\n' "$body" | sed -n 's/^ビルド番号: *\([0-9][0-9]*\).*/\1/p' | head -n 1)
+          if body=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/latest-debug" --jq .body 2>gh-error.txt); then
+            published=$(printf '%s\n' "$body" | sed -n 's/^ビルド番号: *\([0-9][0-9]*\).*/\1/p' | head -n 1)
+          elif grep -q "HTTP 404" gh-error.txt; then
+            # まだ一度も公開していない場合だけ0とみなす。それ以外の取得失敗では公開しない
+            published=0
+          else
+            echo "::error::latest-debugの確認に失敗しました: $(cat gh-error.txt)"
+            exit 1
+          fi
           published=${published:-0}
           echo "published=$published current=$BUILD_NUMBER"
-          if [ "$published" -ge "$BUILD_NUMBER" ]; then
+          if [ "$published" -gt "$BUILD_NUMBER" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "::notice::latest-debugは既にビルド番号${published}のため更新しません"
           else

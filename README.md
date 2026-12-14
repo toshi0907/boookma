@@ -17,5 +17,5 @@
 
 - GitHub Actions(`.github/workflows/android-build.yml`)で、pushのたびにユニットテストとデバッグAPKのビルドを行います。
 - `main`へのpushでは、[latest-debug](https://github.com/toshi0907/boookma/releases/tag/latest-debug)リリースのAPKを更新します。アプリはリリース本文の「ビルド番号」と自分のビルド番号を比べて、更新を知らせます。
-- 署名にはリポジトリにコミットしたデバッグ専用鍵(`app/debug.keystore`、alias・パスワードはいずれも`android`)を使います。鍵を固定しないと、ビルドのたびに署名が変わって上書きインストールできなくなるためです。
+- 署名にはリポジトリにコミットしたデバッグ専用鍵(`app/debug.keystore`、aliasは`androiddebugkey`、パスワードはいずれも`android`)を使います。鍵を固定しないと、ビルドのたびに署名が変わって上書きインストールできなくなるためです。
 - Roomのスキーマファイルは書き出しません(`exportSchema = false`)。スキーマを変えるときは、DBのバージョンを上げて、変更内容を手で書いたMigrationを追加してください。

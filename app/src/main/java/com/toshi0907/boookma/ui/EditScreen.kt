@@ -101,14 +101,22 @@ fun EditScreen(
     var folderMenuOpen by remember { mutableStateOf(false) }
     var newTag by rememberSaveable { mutableStateOf("") }
 
-    /** [overwriteEdited]がfalseなら、取得中にユーザーがタイトルを書き換えた場合は上書きしない。 */
+    /**
+     * [overwriteEdited]がfalseなら、取得中にユーザーがタイトルを書き換えた場合は上書きしない。
+     * 取得中にURLや開いているブックマークが変わった場合は、結果を捨てる。
+     */
     suspend fun fetchTitleInto(overwriteEdited: Boolean) {
-        val currentUrl = url.trim()
-        if (currentUrl.isEmpty()) return
+        val requestUrl = url.trim()
+        if (requestUrl.isEmpty()) return
+        val requestTarget = editingId
         val before = title
         fetchingTitle = true
-        val fetched = viewModel.fetchTitle(currentUrl)
-        fetchingTitle = false
+        val fetched = try {
+            viewModel.fetchTitle(requestUrl)
+        } finally {
+            fetchingTitle = false
+        }
+        if (url.trim() != requestUrl || editingId != requestTarget) return
         when {
             fetched == null -> snackbar.showSnackbar("タイトルを取得できませんでした。手入力してください")
             overwriteEdited || title == before -> title = fetched
