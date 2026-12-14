@@ -12,7 +12,7 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [Bookmark::class, Folder::class, Tag::class, BookmarkTag::class],
     version = 1,
-    exportSchema = true,
+    exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun bookmarkDao(): BookmarkDao
