@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -101,6 +102,9 @@ fun EditScreen(
     var folderMenuOpen by remember { mutableStateOf(false) }
     var newTag by rememberSaveable { mutableStateOf("") }
 
+    // 開いている対象が変わった回数。タイトル取得の結果が古い対象のものか判定するのに使う
+    var targetGeneration by remember { mutableIntStateOf(0) }
+
     /**
      * [overwriteEdited]がfalseなら、取得中にユーザーがタイトルを書き換えた場合は上書きしない。
      * 取得中にURLや開いているブックマークが変わった場合は、結果を捨てる。
@@ -108,7 +112,7 @@ fun EditScreen(
     suspend fun fetchTitleInto(overwriteEdited: Boolean) {
         val requestUrl = url.trim()
         if (requestUrl.isEmpty()) return
-        val requestTarget = editingId
+        val requestGeneration = targetGeneration
         val before = title
         fetchingTitle = true
         val fetched = try {
@@ -116,7 +120,7 @@ fun EditScreen(
         } finally {
             fetchingTitle = false
         }
-        if (url.trim() != requestUrl || editingId != requestTarget) return
+        if (url.trim() != requestUrl || targetGeneration != requestGeneration) return
         when {
             fetched == null -> snackbar.showSnackbar("タイトルを取得できませんでした。手入力してください")
             overwriteEdited || title == before -> title = fetched
@@ -125,6 +129,8 @@ fun EditScreen(
 
     // 開く対象が決まったら内容を読み込む(作り直しで復元された場合は読み込み済みなので何もしない)
     LaunchedEffect(editingId) {
+        // 対象が変わるたびに世代を進め、それまでに始めたタイトル取得の結果を無効にする(A→B→Aと戻った場合も)
+        targetGeneration++
         if (loaded) return@LaunchedEffect
         val id = editingId
         if (id != null) {

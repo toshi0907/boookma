@@ -16,7 +16,8 @@ import java.net.URL
 object AppUpdateInstaller {
     private const val UPDATES_DIR_NAME = "updates"
     private const val APK_FILE_PREFIX = "boookma-update-"
-    private const val STALE_FILE_AGE_MS = 60 * 60 * 1000L
+    // インストーラーが読み終わったかは分からないため、十分に時間が経ったものだけ消す
+    private const val STALE_FILE_AGE_MS = 24 * 60 * 60 * 1000L
     private const val FILE_PROVIDER_AUTHORITY_SUFFIX = ".fileprovider"
 
     fun directory(context: Context): File =
@@ -30,7 +31,7 @@ object AppUpdateInstaller {
      */
     fun download(context: Context, url: String): File {
         // ダウンロードごとに別のファイルに書く(同時に2つ走っても、インストーラーに渡したファイルを上書きしない)。
-        // 1時間以上前の古いファイルは消しておく
+        // 1日以上前の古いファイルは消しておく
         val dir = directory(context)
         val now = System.currentTimeMillis()
         dir.listFiles()?.filter { now - it.lastModified() > STALE_FILE_AGE_MS }?.forEach { it.delete() }

@@ -73,6 +73,11 @@ jobs:
         run: |
           if body=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/latest-debug" --jq .body 2>gh-error.txt); then
             published=$(printf '%s\n' "$body" | sed -n 's/^ビルド番号: *\([0-9][0-9]*\).*/\1/p' | head -n 1)
+            if [ -z "$published" ]; then
+              # リリースはあるのに番号が読めない場合は、新旧を判断できないので公開しない
+              echo "::error::latest-debugの本文からビルド番号を読み取れませんでした"
+              exit 1
+            fi
           elif grep -q "HTTP 404" gh-error.txt; then
             # まだ一度も公開していない場合だけ0とみなす。それ以外の取得失敗では公開しない
             published=0
@@ -80,7 +85,6 @@ jobs:
             echo "::error::latest-debugの確認に失敗しました: $(cat gh-error.txt)"
             exit 1
           fi
-          published=${published:-0}
           echo "published=$published current=$BUILD_NUMBER"
           if [ "$published" -gt "$BUILD_NUMBER" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
