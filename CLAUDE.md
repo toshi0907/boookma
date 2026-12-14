@@ -18,3 +18,7 @@ description を確認し、該当するものがあれば優先的に使って�
 `.claude/skills/` 配下のsymlinkの追加・削除)は、作業内容のコミットに混ぜず、
 該当パスだけを専用のコミット(例: `chore: sync myskills`)として作業ブランチにコミットしてください
 (`git add -A` / `git commit -a` で作業コミットに巻き込まないこと)。
+
+## 署名鍵
+
+デバッグ署名鍵は `app/debug.keystore` で固定(alias は `androiddebugkey`、パスワードはいずれも `android`)。CIのrunnerは毎回新しい環境のため、固定しないとビルドごとに鍵が変わり上書きインストールできなくなる。公開して問題ないデバッグ専用鍵。
